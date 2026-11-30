@@ -1,7 +1,7 @@
 -- Map: CalEnviroScreen 5.0 percentile for each census tract in the area.
 WITH aoi10 AS MATERIALIZED ({{AOI10}}),
 hit AS MATERIALIZED (
-  SELECT c._cng_fid, any_value(c.tract) AS tract, any_value(c.CIscore_Pctl) AS pctl,
+  SELECT c._cng_fid, any_value(c.tract) AS tract, any_value(c.CIscoreP) AS pctl,
          COUNT(DISTINCT c.h10) AS cells_in
   FROM read_parquet('s3://public-calenviroscreen/calenviroscreen-5-0/ces5/hex/h0=*/data_0.parquet') c
   JOIN aoi10 a ON c.h0 = a.h0 AND c.h10 = a.h10

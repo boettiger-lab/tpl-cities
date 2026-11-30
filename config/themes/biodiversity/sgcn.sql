@@ -1,6 +1,6 @@
 -- SGCN (CA State Wildlife Action Plan 2025 Species of Greatest Conservation Need)
 -- whose mapped range overlaps the area, by taxonomic group (plus an 'All' row).
--- Range maps exist only for vertebrate SGCN. For each species, the protected
+-- CDFW's final SGCN release; 183 species have no range map and are left out. For each species, the protected
 -- share is the land-area-weighted GAP 1-2 share of its range cells inside the area.
 WITH aoi AS MATERIALIZED ({{AOI}}),
 cells AS (  -- AOI California-land cells: land area + GAP 1+2 (30x30) share of each res-8 cell
@@ -10,10 +10,16 @@ cells AS (  -- AOI California-land cells: land area + GAP 1+2 (30x30) share of e
   LEFT JOIN read_parquet('s3://public-ca30x30/conserved-areas-terrestrial-2025/hex-weights-res8/h0=*/data_0.parquet') w
     ON w.h0 = e.h0 AND w.h8 = e.h8
 ),
-spcell AS (  -- distinct (species, res-8 cell) pairs inside the AOI
-  SELECT DISTINCT r.ParentSpeciesKey AS sk, r.h0, r.h8
+spcell AS (  -- distinct (species, res-8 cell) pairs inside the AOI; 'No Range' rows are a placeholder polygon
+  SELECT DISTINCT r._cng_fid AS sk, r.h0, r.h8
   FROM read_parquet('s3://public-swap/california/swap-2025/sgcn-ranges/hex/h0=*/data_0.parquet') r
   JOIN aoi a ON r.h0 = a.h0 AND r.h8 = a.h8
+  WHERE r.Range <> 'No Range'
+),
+spp AS (  -- one row of attributes per species
+  SELECT DISTINCT _cng_fid AS sk, TaxGroup AS TaxonomicGroup, ListingStatus
+  FROM read_parquet('s3://public-swap/california/swap-2025/sgcn-ranges.parquet')
+  WHERE Range <> 'No Range'
 ),
 sp AS (  -- per species: in-AOI range land area and its area-weighted GAP 1+2 share
   SELECT s.sk, SUM(c.land_km2) AS range_km2,
@@ -34,7 +40,7 @@ SELECT COALESCE(t.TaxonomicGroup, 'All') AS taxon_group,
        AVG(sp.prot_share) AS mean_range_protected,
        ANY_VALUE(aoi_tot.aoi_prot_share) AS aoi_land_protected
 FROM sp
-JOIN read_parquet('s3://public-swap/california/swap-2025/sgcn-species.parquet') t ON t.SpeciesKey = sp.sk
+JOIN spp t ON t.sk = sp.sk
 CROSS JOIN aoi_tot
 GROUP BY ROLLUP (t.TaxonomicGroup)
 ORDER BY n_sgcn DESC
