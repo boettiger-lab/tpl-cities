@@ -45,7 +45,12 @@
 
     <script type="module">
         import { createExplorer } from 'https://cdn.jsdelivr.net/gh/SchmidtDSE/glen-charts@v0.16.1/core/explorer.js';
-        createExplorer();
+        import { polygonSource } from 'https://cdn.jsdelivr.net/gh/SchmidtDSE/glen-charts@v0.16.1/sources/polygon-source.js';
+        createExplorer({ extensions: { sources: [polygonSource({
+            label: 'Draw or upload an area',
+            description: 'Draw a polygon on the map or upload a GeoJSON file',
+            kindLabel: 'Drawn area',
+        })] } });
     </script>
 </body>
 
