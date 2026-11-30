@@ -19,9 +19,10 @@ keep AS (
 ),
 t AS MATERIALIZED (SELECT DISTINCT tc.GEOID, tc.h0, tc.h8 FROM tc SEMI JOIN keep USING (GEOID)),
 r AS (
-  SELECT DISTINCT r.ParentSpeciesKey AS sk, r.h0, r.h8
+  SELECT DISTINCT r._cng_fid AS sk, r.h0, r.h8
   FROM read_parquet('s3://public-swap/california/swap-2025/sgcn-ranges/hex/h0=*/data_0.parquet') r
   JOIN (SELECT DISTINCT h0, h8 FROM t) a ON r.h0 = a.h0 AND r.h8 = a.h8
+  WHERE r.Range <> 'No Range'
 )
 SELECT t.GEOID, COUNT(DISTINCT r.sk) AS value
 FROM t LEFT JOIN r ON r.h0 = t.h0 AND r.h8 = t.h8
